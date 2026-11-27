@@ -5,6 +5,7 @@ import { ToasterComponent } from '@shared/ui/toaster.component';
 import { ToasterService } from '@shared/ui/toaster.service';
 import { SeoService } from './core/seo.service';
 import { AnalyticsService } from './core/analytics.service';
+import { SessionKeeperService } from '@shared/core/session-keeper.service';
 
 @Component({
   selector: 'app-root',
@@ -19,10 +20,12 @@ export class AppComponent implements OnInit {
    *  before its component styles are injected (avoids the flash of unstyled content). */
   @HostBinding('class.app-ready') appReady = false;
 
-  constructor(private router: Router, private seo: SeoService, private analytics: AnalyticsService) {}
+  constructor(private router: Router, private seo: SeoService, private analytics: AnalyticsService,
+              private sessionKeeper: SessionKeeperService) {}
 
   ngOnInit() {
     this.seo.init();
+    this.sessionKeeper.start();   // renew an active login in the background so it does not expire mid-use
     this.analytics.init();   // inject GA / Facebook Pixel if the store owner set their IDs in admin → Settings
     // Subscribe to router events to scroll to top on navigation
     this.router.events
