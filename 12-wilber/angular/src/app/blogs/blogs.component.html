@@ -61,7 +61,7 @@
             <p class="newsletter-description">Stay updated with our latest products, industry insights, and exclusive offers by joining our newsletter.</p>
             <form class="newsletter-form" (ngSubmit)="onNewsletterSubmit()">
                 <input type="email" name="newsletterEmail" [(ngModel)]="newsletterEmail" placeholder="Enter your email address" required>
-                <button type="submit">Subscribe</button>
+                <button type="submit" [disabled]="subscribing">{{ subscribing ? 'Subscribing…' : 'Subscribe' }}</button>
             </form>
         </div>
     </div>

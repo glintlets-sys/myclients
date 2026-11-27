@@ -7,6 +7,8 @@ import { SeoService } from '../core/seo.service';
 import { Blog } from '@shared/core/models';
 import { ApiService } from '@shared/core/api.service';
 import { apiErrorMessage } from '@shared/core/api.interceptor';
+import { ToasterService } from '@shared/ui/toaster.service';
+import { ToastType } from '@shared/ui/toaster';
 import { FormsModule } from '@angular/forms';
 import { HeaderComponent } from '../shared/header/header.component';
 import { FooterComponent } from '../shared/footer/footer.component';
@@ -36,9 +38,11 @@ export class BlogsComponent implements OnInit, AfterViewInit {
   private readonly route = inject(ActivatedRoute);
 
   private readonly api = inject(ApiService);
+  private readonly toaster = inject(ToasterService);
 
   blogPosts: BlogPost[] = [];
   newsletterEmail = '';
+  subscribing = false;
 
   ngOnInit(): void {
     combineLatest([this.catalog.blogs(), this.route.queryParamMap]).subscribe({
@@ -65,19 +69,25 @@ export class BlogsComponent implements OnInit, AfterViewInit {
     this.initializeScrollEffects();
   }
 
-  /** Newsletter sign-ups are recorded as an enquiry (the API has no separate newsletter endpoint). */
+  /** Same newsletter list as the footer sign-up (admin → Customers → Newsletter Subscribers), source "blog". */
   onNewsletterSubmit(): void {
     const email = this.newsletterEmail.trim();
-    if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(email)) {
-      alert('Please enter a valid email address.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      this.toaster.showToast('Please enter a valid email address.', ToastType.Warn, 3000);
       return;
     }
-    this.api.enquiry({ name: email, email, subject: 'Newsletter subscription', message: 'Please subscribe me to the newsletter.' }).subscribe({
+    if (this.subscribing) return;
+    this.subscribing = true;
+    this.api.subscribeNewsletter(email, 'blog').subscribe({
       next: () => {
+        this.subscribing = false;
         this.newsletterEmail = '';
-        alert('Thank you for subscribing!');
+        this.toaster.showToast('Thanks for subscribing! You will hear from us soon.', ToastType.Success, 3500);
       },
-      error: err => alert(apiErrorMessage(err))
+      error: err => {
+        this.subscribing = false;
+        this.toaster.showToast(apiErrorMessage(err, 'Could not subscribe right now. Please try again later.'), ToastType.Error, 4000);
+      }
     });
   }
 

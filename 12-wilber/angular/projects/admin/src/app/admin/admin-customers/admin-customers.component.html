@@ -3,7 +3,14 @@
   <h3 class="text-primary">
     <i class="fas fa-users me-2"></i>Customer Management
   </h3>
-  <div class="d-flex gap-2">
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-success" (click)="openAddForm()" [disabled]="importing">
+      <i class="fas fa-user-plus me-1"></i>Add Customer
+    </button>
+    <label class="btn btn-outline-success mb-0" [class.disabled]="importing" title="Add many customers from an Excel / CSV file">
+      <i class="fas fa-file-import me-1"></i>Import Excel
+      <input type="file" accept=".xlsx,.xls,.csv" hidden (change)="onImportFile($event)" [disabled]="importing">
+    </label>
     <button type="button" class="btn btn-primary" (click)="refreshCustomers()" [disabled]="isLoading">
       <i class="fas fa-sync me-1" [class.fa-spin]="isLoading"></i>Refresh
     </button>
@@ -11,6 +18,103 @@
       <i class="fas fa-download me-1"></i>Export
     </button>
   </div>
+</div>
+
+<!-- Add customer -->
+<div *ngIf="showAddForm" class="card mb-4 border-success add-customer">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0"><i class="fas fa-user-plus me-2"></i>Add Customer</h6>
+    <button class="btn btn-sm btn-outline-secondary" (click)="cancelAdd()" [disabled]="saving"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="card-body">
+    <form (ngSubmit)="saveCustomer()" #addForm="ngForm">
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label">Mobile number *</label>
+          <input type="tel" class="form-control" name="phone" [(ngModel)]="form.phone" required maxlength="15"
+                 placeholder="10-digit mobile" autocomplete="off">
+          <small class="text-muted">They sign in on the website with this number.</small>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Name</label>
+          <input type="text" class="form-control" name="name" [(ngModel)]="form.name" maxlength="100">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" name="email" [(ngModel)]="form.email" maxlength="254">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Customer type</label>
+          <select class="form-select" name="customerType" [(ngModel)]="form.customerType">
+            <option value="RETAIL">Retail</option>
+            <option value="BULK">Bulk / Trade</option>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Company / business name</label>
+          <input type="text" class="form-control" name="company" [(ngModel)]="form.company" maxlength="120">
+        </div>
+        <div class="col-md-6 d-flex align-items-end">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="withAddress" name="withAddress" [(ngModel)]="withAddress">
+            <label class="form-check-label" for="withAddress">Add an address (and GSTIN for tax invoices)</label>
+          </div>
+        </div>
+        <ng-container *ngIf="withAddress">
+          <div class="col-md-6">
+            <label class="form-label">Address line 1 *</label>
+            <input type="text" class="form-control" name="line1" [(ngModel)]="form.line1" maxlength="200">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Address line 2</label>
+            <input type="text" class="form-control" name="line2" [(ngModel)]="form.line2" maxlength="200">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">City *</label>
+            <input type="text" class="form-control" name="city" [(ngModel)]="form.city" maxlength="80">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label">State *</label>
+            <input type="text" class="form-control" name="state" [(ngModel)]="form.state" maxlength="80">
+          </div>
+          <div class="col-md-2">
+            <label class="form-label">Pincode *</label>
+            <input type="text" class="form-control" name="pincode" [(ngModel)]="form.pincode" maxlength="6" inputmode="numeric">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">GSTIN</label>
+            <input type="text" class="form-control text-uppercase" name="gstin" [(ngModel)]="form.gstin" maxlength="15"
+                   placeholder="15 characters (optional)">
+          </div>
+        </ng-container>
+      </div>
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-success" [disabled]="saving">
+          <span *ngIf="saving" class="spinner-border spinner-border-sm me-1"></span>Save customer
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelAdd()" [disabled]="saving">Cancel</button>
+        <button type="button" class="btn btn-link ms-auto" (click)="downloadTemplate()">
+          <i class="fas fa-file-excel me-1"></i>Adding many? Download the Excel template
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Import progress / result -->
+<div *ngIf="importing" class="alert alert-info d-flex align-items-center">
+  <span class="spinner-border spinner-border-sm me-2"></span>
+  Importing customers… {{ importDone }} / {{ importTotal }}. Please keep this page open.
+</div>
+<div *ngIf="importResult && !importing" class="alert" [class.alert-success]="!importResult.failed.length" [class.alert-warning]="importResult.failed.length">
+  <div class="d-flex justify-content-between">
+    <strong>Import finished: {{ importResult.added }} added, {{ importResult.existing }} already existed (kept as they were), {{ importResult.failed.length }} failed.</strong>
+    <button class="btn btn-sm btn-outline-secondary" (click)="importResult = null"><i class="fas fa-times"></i></button>
+  </div>
+  <ul *ngIf="importResult.failed.length" class="mb-0 mt-2 small">
+    <li *ngFor="let f of importResult.failed">Row {{ f.row }}<span *ngIf="f.phone"> ({{ f.phone }})</span>: {{ f.error }}</li>
+  </ul>
+  <div *ngIf="importResult.failed.length" class="small mt-1">Fix those rows in the sheet and import it again — rows already added are skipped.</div>
 </div>
 
 <!-- Loading State -->
@@ -70,12 +174,20 @@
   </div>
   <div class="card-body">
     <div class="row g-3">
-      <div class="col-md-6">
+      <div class="col-md-5">
         <label class="form-label">Search Customers</label>
         <input type="text" class="form-control" [(ngModel)]="searchTerm" (input)="onSearchInput()"
-               placeholder="Name, email, mobile...">
+               placeholder="Name, company, email, mobile...">
       </div>
-      <div class="col-md-4">
+      <div class="col-md-2">
+        <label class="form-label">Type</label>
+        <select class="form-select" [(ngModel)]="selectedType">
+          <option value="">All</option>
+          <option value="RETAIL">Retail</option>
+          <option value="BULK">Bulk</option>
+        </select>
+      </div>
+      <div class="col-md-3">
         <label class="form-label">Status</label>
         <select class="form-select" [(ngModel)]="selectedStatus">
           <option value="">All</option>
@@ -97,7 +209,9 @@
 <div *ngIf="selected" class="card mb-4 border-primary">
   <div class="card-header d-flex justify-content-between align-items-center">
     <h6 class="mb-0">
-      <i class="fas fa-user me-2"></i>{{ selected.name || 'Customer' }}
+      <i class="fas fa-user me-2"></i>{{ selected.name || selected.company || 'Customer' }}
+      <span *ngIf="selected.company && selected.name" class="ms-1">({{ selected.company }})</span>
+      <span *ngIf="selected.customerType === 'BULK'" class="badge bg-warning text-dark ms-1">Bulk</span>
       <small class="text-muted ms-2">{{ selected.phone }}<span *ngIf="selected.email"> · {{ selected.email }}</span></small>
       <span class="badge ms-2" [class.bg-success]="selected.status === 'ACTIVE'" [class.bg-danger]="selected.status !== 'ACTIVE'">{{ selected.status }}</span>
     </h6>
@@ -112,6 +226,7 @@
           <strong>{{ a.name }}</strong> <span class="badge bg-primary ms-1" *ngIf="a.isDefault">Default</span>
           <div>{{ formatAddress(a) }}</div>
           <div class="text-muted">{{ a.phone }}</div>
+          <div *ngIf="a.gstin" class="text-muted">GSTIN: {{ a.gstin }}</div>
         </div>
         <div class="small mt-3">
           <div><strong>Registered:</strong> {{ selected.createdAt | date:'MMM dd, yyyy' }}</div>
@@ -192,8 +307,10 @@
                   <i class="fas fa-user text-muted"></i>
                 </div>
                 <div>
-                  <strong>{{ customer.name || '—' }}</strong>
-                  <br>
+                  <strong>{{ customer.name || customer.company || '—' }}</strong>
+                  <span *ngIf="customer.customerType === 'BULK'" class="badge bg-warning text-dark ms-1">Bulk</span>
+                  <div *ngIf="customer.company && customer.name" class="small text-muted">{{ customer.company }}</div>
+                  <br *ngIf="!(customer.company && customer.name)">
                   <small class="text-muted">{{ customer.id }}</small>
                 </div>
               </div>

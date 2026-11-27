@@ -11,6 +11,20 @@
   </span>
 </div>
 
+<!-- Add a subscriber by hand (e.g. someone who asked in person or on the phone) -->
+<form class="row g-2 mb-3 align-items-center" (ngSubmit)="add()">
+  <div class="col-md-5">
+    <input type="email" class="form-control" name="newEmail" [(ngModel)]="newEmail" placeholder="Add a subscriber: email address"
+           [disabled]="adding" autocomplete="off">
+  </div>
+  <div class="col-auto">
+    <button type="submit" class="btn btn-success" [disabled]="adding || !newEmail.trim()">
+      <i class="fas me-1" [class.fa-plus]="!adding" [class.fa-spinner]="adding" [class.fa-spin]="adding"></i>Add subscriber
+    </button>
+  </div>
+  <div class="col-12 small text-muted">Visitors subscribe from the website footer and the Blogs page; they appear here automatically.</div>
+</form>
+
 <!-- Summary -->
 <div class="row mb-3 g-2">
   <div class="col-auto"><span class="badge bg-success text-white p-2">Subscribed: {{ subscribedCount }}</span></div>

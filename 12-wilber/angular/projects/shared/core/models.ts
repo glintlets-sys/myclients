@@ -278,6 +278,9 @@ export interface User {
   phone: string;
   name?: string;
   email?: string;
+  /** Business name (bulk / trade buyers added by staff). */
+  company?: string;
+  customerType?: 'RETAIL' | 'BULK';
   role: Role;
   permissions: string[];
   status: string;

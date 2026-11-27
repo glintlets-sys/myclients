@@ -28,6 +28,30 @@ export class AdminNewsletterComponent implements OnInit {
   /** 'all' | 'subscribed' | 'unsubscribed' */
   statusFilter: 'all' | 'subscribed' | 'unsubscribed' = 'all';
   busyEmail = '';
+  newEmail = '';
+  adding = false;
+
+  /** Staff adds an address by hand; an existing one is simply re-subscribed. */
+  add(): void {
+    const email = this.newEmail.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      this.toaster.showToast('Enter a valid email address', ToastType.Warn, 3000);
+      return;
+    }
+    this.adding = true;
+    this.api.admin.addNewsletter(email).subscribe({
+      next: saved => {
+        this.adding = false;
+        this.newEmail = '';
+        this.subscribers = [saved, ...this.subscribers.filter(s => s.email !== saved.email)];
+        this.toaster.showToast(`${saved.email} subscribed`, ToastType.Success, 2500);
+      },
+      error: err => {
+        this.adding = false;
+        this.toaster.showToast(apiErrorMessage(err, 'Could not add the subscriber'), ToastType.Error, 4000);
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.load();

@@ -48,11 +48,14 @@ export class AdminApi extends ApiService {
     markRefunded: (id: string, note?: string) => this.post<Order>(`/v1/admin/orders/${id}/refunded`, { note }),
     customers: (params: Params) => this.get<PageResult<User>>('/v1/admin/customers', params),
     customer: (id: string) => this.get<any>(`/v1/admin/customers/${id}`),
+    /** Adds a customer; an existing phone comes back with `existing: true` (blank details filled, nothing overwritten). */
+    addCustomer: (body: NewCustomer) => this.post<User & { existing: boolean }>('/v1/admin/customers', body),
     enquiries: (cursor?: string) => this.get<PageResult<any>>('/v1/admin/enquiries', { cursor }),
     newsletter: () => this.get<{ subscribers: NewsletterSubscriber[] }>('/v1/admin/newsletter'),
     setNewsletterStatus: (email: string, status: 'SUBSCRIBED' | 'UNSUBSCRIBED') =>
       this.patch<NewsletterSubscriber>(`/v1/admin/newsletter/${encodeURIComponent(email)}/status`, { status }),
     deleteNewsletter: (email: string) => this.delete(`/v1/admin/newsletter/${encodeURIComponent(email)}`),
+    addNewsletter: (email: string) => this.post<NewsletterSubscriber>('/v1/admin/newsletter', { email }),
     staff: () => this.get<{ users: User[] }>('/v1/admin/users'),
     setStaff: (body: { phone: string; role: string; name?: string; email?: string; permissions?: string[] }) =>
       this.put<User>('/v1/admin/users', body),
@@ -106,6 +109,16 @@ export interface NewsletterSubscriber {
   createdAt?: string;
   updatedAt?: string;
   unsubscribedAt?: string;
+}
+
+/** Body of "Add customer" (one form, or one spreadsheet row). Only the mobile number is required. */
+export interface NewCustomer {
+  phone: string;
+  name?: string;
+  email?: string;
+  company?: string;
+  customerType?: 'RETAIL' | 'BULK';
+  address?: { line1: string; line2?: string; city: string; state: string; pincode: string; gstin?: string };
 }
 
 const MEDIA_TYPES: Record<string, string> = {
