@@ -459,6 +459,14 @@
         <div class="ro ro-wide"><dt>Application image</dt><dd>{{ detailProduct.applicationImage || '—' }}</dd></div>
         <div class="ro ro-wide"><dt>YouTube Video</dt><dd>{{ detailProduct.videoUrl || '—' }}</dd></div>
         <div class="ro ro-wide"><dt>Uploaded Video</dt><dd>{{ detailProduct.videoFileUrl || '—' }}</dd></div>
+        <div class="ro ro-wide"><dt>TDS file</dt><dd>
+          <a *ngIf="tdsDownloadOf(detailProduct) as tdsUrl; else noTdsFile" [href]="tdsUrl" target="_blank" rel="noopener">Open PDF</a>
+          <ng-template #noTdsFile><span class="text-muted">— (no Download button on the website)</span></ng-template>
+        </dd></div>
+        <div class="ro ro-wide"><dt>TDS details</dt><dd>
+          <ul class="ro-list" *ngIf="tdsRowsOf(detailProduct).length; else dashTds"><li *ngFor="let r of tdsRowsOf(detailProduct)"><strong>{{ r.label }}:</strong> {{ r.value }}</li></ul>
+          <ng-template #dashTds><span class="text-muted">—</span></ng-template>
+        </dd></div>
       </dl>
     </div>
 
@@ -749,6 +757,51 @@
             </div>
             <video *ngIf="form.videoFileUrl" [src]="form.videoFileUrl" controls preload="metadata" class="mt-2 w-100" style="max-height:180px;background:#000"></video>
             <div class="form-text" *ngIf="form.videoFileUrl && form.videoUrl">The uploaded video is shown on the product page; the YouTube link is kept but hidden.</div>
+          </div>
+        </div>
+
+        <!-- TDS (Technical Data Sheet) -> product.customFields.tds, shown in the product page TDS section -->
+        <h6 class="section-title">TDS (Technical Data Sheet)
+          <small class="text-muted">(shown in the product page TDS section; the Download button appears only when a file is uploaded)</small>
+        </h6>
+        <div class="row g-3 mb-2">
+          <div class="col-md-8">
+            <label class="form-label">TDS file (PDF)</label>
+            <div class="input-group">
+              <input class="form-control" name="tdsDownload" [(ngModel)]="form.tdsDownload" placeholder="Upload a PDF or paste a link">
+              <label class="btn btn-outline-secondary mb-0" [class.disabled]="uploadingTds" title="Upload TDS PDF">
+                <i class="fas" [ngClass]="uploadingTds ? 'fa-spinner fa-spin' : 'fa-upload'"></i>
+                <input type="file" accept="application/pdf,.pdf" class="d-none" (change)="onTdsFileSelected($event)" [disabled]="uploadingTds">
+              </label>
+              <a *ngIf="form.tdsDownload" class="btn btn-outline-primary" [href]="form.tdsDownload" target="_blank" rel="noopener" title="Open the file">
+                <i class="fas fa-external-link-alt"></i>
+              </a>
+              <button *ngIf="form.tdsDownload" type="button" class="btn btn-outline-danger" (click)="removeTdsFile()" title="Remove the file">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <label class="form-label">TDS details <small class="text-muted">(label and value, in display order; empty rows are not saved)</small></label>
+        <div class="tds-rows">
+          <div class="row g-2 mb-2 align-items-center" *ngFor="let row of form.tdsRows; let i = index; let last = last">
+            <div class="col-md-4">
+              <input class="form-control form-control-sm" [name]="'tdsLabel' + i" [(ngModel)]="row.label" placeholder="Label, e.g. Appearance">
+            </div>
+            <div class="col-md-6">
+              <input class="form-control form-control-sm" [name]="'tdsValue' + i" [(ngModel)]="row.value" placeholder="Value, e.g. Grey/White Powder">
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="moveTdsRow(i, -1)" [disabled]="i === 0" title="Move up"><i class="fas fa-arrow-up"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="moveTdsRow(i, 1)" [disabled]="last" title="Move down"><i class="fas fa-arrow-down"></i></button>
+              <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeTdsRow(i)" title="Remove row"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+          <div class="d-flex gap-2 mb-3">
+            <button type="button" class="btn btn-sm btn-outline-primary" (click)="addTdsRow()"><i class="fas fa-plus me-1"></i>Add row</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="addStandardTdsRows()" title="Product Type, Appearance, Application, Water Demand, Open Time, Pot Life, Adjustment Time, Set Time">
+              <i class="fas fa-list me-1"></i>Add standard rows
+            </button>
           </div>
         </div>
 

@@ -8,11 +8,8 @@
                         <img src="assets/images/logo.png" alt="Wilber Impex">
                     </div>
                     <p>Wilber, we prioritize flexibility, enabling ongoing adaption and innovation in our products and services to align with our customers' changing needs, while also promoting a culture of creativity and excellence.</p>
-                    <div class="footer-social">
-                        <a href="#"><i class="fab fa-facebook-f"></i></a>
-                        <a href="#"><i class="fab fa-twitter"></i></a>
-                        <a href="#"><i class="fab fa-instagram"></i></a>
-                        <a href="#"><i class="fab fa-youtube"></i></a>
+                    <div class="footer-social" *ngIf="social.length">
+                        <a *ngFor="let s of social" [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.label" [title]="s.label"><i [class]="s.icon"></i></a>
                     </div>
                 </div>
             </div>

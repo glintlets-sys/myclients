@@ -4,10 +4,7 @@
         <div class="row align-items-center">
             <div class="col-md-6">
                 <div class="social-icons">
-                    <a href="#"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#"><i class="fab fa-instagram"></i></a>
-                    <a href="#"><i class="fab fa-twitter"></i></a>
-                    <a href="#"><i class="fab fa-youtube"></i></a>
+                    <a *ngFor="let s of social" [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.label" [title]="s.label"><i [class]="s.icon"></i></a>
                 </div>
             </div>
             <div class="col-md-6 text-end">

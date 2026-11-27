@@ -37,6 +37,16 @@ export class AdminPlatformSettingsComponent implements OnInit {
   features: any = {};
   isLoading = false;
   uploadingLogo = false;
+  uploadingSignature = false;
+
+  /** Social media links (store.social); blank = icon hidden on the website. */
+  readonly socialNetworks = [
+    { key: 'facebook', label: 'Facebook', icon: 'fab fa-facebook-f', placeholder: 'https://www.facebook.com/yourpage' },
+    { key: 'instagram', label: 'Instagram', icon: 'fab fa-instagram', placeholder: 'https://www.instagram.com/yourhandle' },
+    { key: 'twitter', label: 'X (Twitter)', icon: 'fab fa-twitter', placeholder: 'https://x.com/yourhandle' },
+    { key: 'youtube', label: 'YouTube', icon: 'fab fa-youtube', placeholder: 'https://www.youtube.com/@yourchannel' },
+    { key: 'linkedin', label: 'LinkedIn', icon: 'fab fa-linkedin-in', placeholder: 'https://www.linkedin.com/company/yourcompany' },
+  ];
 
   lastPublish: any = null;
   publishing = false;
@@ -52,6 +62,7 @@ export class AdminPlatformSettingsComponent implements OnInit {
 
   reset(): void {
     this.store = this.settingsStore.section('store');
+    this.store.social = { ...(this.store.social ?? {}) };
     this.tax = this.settingsStore.section('tax');
     this.features = this.settingsStore.section('features');
   }
@@ -72,7 +83,50 @@ export class AdminPlatformSettingsComponent implements OnInit {
     }
   }
 
+  /** Signature image printed above "Authorised signatory" on invoices. */
+  async onSignatureSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type) && !/\.(png|jpe?g|webp|gif)$/i.test(file.name)) {
+      this.toaster.showToast('Use a PNG or JPG image of the signature', ToastType.Warn, 4000);
+      input.value = '';
+      return;
+    }
+    this.uploadingSignature = true;
+    try {
+      this.store.signatureUrl = await this.api.upload(file);
+      this.toaster.showToast('Signature uploaded — remember to save.', ToastType.Info, 3000);
+    } catch (err) {
+      this.toaster.showToast(apiErrorMessage(err, 'Signature upload failed'), ToastType.Error, 4000);
+    } finally {
+      this.uploadingSignature = false;
+      input.value = '';
+    }
+  }
+
+  removeSignature(): void {
+    this.store.signatureUrl = null;
+  }
+
+  /** A social link must be a full web address; returns the label of the first one that is not, else ''. */
+  private invalidSocial(): string {
+    for (const n of this.socialNetworks) {
+      const v = (this.store.social?.[n.key] ?? '').trim();
+      if (v && !/^https?:\/\/\S+$/i.test(v)) return n.label;
+    }
+    return '';
+  }
+
   async savePlatform(): Promise<void> {
+    const badSocial = this.invalidSocial();
+    if (badSocial) {
+      this.toaster.showToast(`${badSocial} link must be a full web address starting with https://`, ToastType.Warn, 4000);
+      return;
+    }
+    const social: Record<string, string | null> = {};
+    for (const n of this.socialNetworks) social[n.key] = (this.store.social?.[n.key] ?? '').trim() || null;
+    this.store.social = social;
     const rate = Number(this.tax.defaultRatePercent);
     if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
       this.toaster.showToast('Default GST rate must be between 0 and 100', ToastType.Error, 3000);

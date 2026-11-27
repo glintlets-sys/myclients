@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -6,6 +6,9 @@ import { ApiService } from '@shared/core/api.service';
 import { apiErrorMessage } from '@shared/core/api.interceptor';
 import { ToasterService } from '@shared/ui/toaster.service';
 import { ToastType } from '@shared/ui/toaster';
+import { take } from 'rxjs/operators';
+import { CatalogStoreService } from '../../core/catalog-store.service';
+import { SocialLink, socialLinks } from '../../core/social-links';
 
 @Component({
   selector: 'app-footer',
@@ -14,9 +17,17 @@ import { ToastType } from '@shared/ui/toaster';
   templateUrl: './footer.component.html',
   styleUrl: './footer.component.scss'
 })
-export class FooterComponent {
+export class FooterComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly toaster = inject(ToasterService);
+  private readonly catalog = inject(CatalogStoreService);
+
+  /** Social icons with a link set in admin → Settings; none = no icons. */
+  social: SocialLink[] = [];
+
+  ngOnInit(): void {
+    this.catalog.config().pipe(take(1)).subscribe({ next: cfg => this.social = socialLinks(cfg), error: () => this.social = [] });
+  }
 
   newsletterEmail = '';
   subscribing = false;

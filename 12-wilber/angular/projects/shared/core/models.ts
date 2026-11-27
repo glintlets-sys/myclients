@@ -85,6 +85,8 @@ export interface Product {
   /** Self-hosted video (S3/CDN). When set, the storefront shows it instead of the YouTube video. */
   videoFileUrl?: string;
   documents?: { label: string; url: string }[];
+  /** Per-client custom data; Wilber: tds = Technical Data Sheet (see shared/core/tds.ts). */
+  customFields?: { tds?: Record<string, string>; [key: string]: unknown } | null;
   tags: string[];
   active: boolean;
   featured?: boolean;
@@ -149,6 +151,8 @@ export interface PublicConfig {
   store: {
     name?: string; supportEmail?: string; supportPhone?: string; whatsapp?: string;
     address?: string; businessHours?: string; logoUrl?: string; currency?: string; gstin?: string;
+    /** Only networks with a link are present (admin → Settings → Social media links). */
+    social?: { facebook?: string; instagram?: string; twitter?: string; youtube?: string; linkedin?: string };
   };
   tax: { pricesIncludeTax: boolean; defaultRatePercent: number };
   shipping: { flatFeePaise: number; freeAbovePaise: number };

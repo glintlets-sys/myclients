@@ -11,7 +11,7 @@
     font-size: 24px;
     margin-bottom: 30px;
     font-weight: 600;
-    color: var(--gradient-primary);
+    color: var(--primary);
 }
 
 .contact-form-wrapper .form-group {
@@ -44,7 +44,7 @@
 }
 
 .contact-form-wrapper .form-control:focus {
-    border-color: var(--gradient-primary);
+    border-color: var(--primary);
     box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
 }
 
@@ -53,16 +53,33 @@
     padding: 12px;
     background: var(--gradient-primary);
     color: white;
-    border: 2px solid var(--gradient-primary);
+    border: 2px solid var(--primary);
     border-radius: 5px;
     font-weight: 600;
     font-size: 16px;
     transition: all 0.3s ease;
 }
 
-.contact-form-wrapper .submit-btn:hover {
-    background: transparent;
-    color: var(--gradient-primary);
+/* hover/focus: darker blue; while pressed: orange, so the click is clearly visible (the old hover went white) */
+.contact-form-wrapper .submit-btn:hover,
+.contact-form-wrapper .submit-btn:focus-visible {
+    background: #04437e;
+    border-color: #04437e;
+    color: #fff;
+}
+
+.contact-form-wrapper .submit-btn:active {
+    background: var(--secondary);
+    border-color: var(--secondary);
+    color: #fff;
+    transform: scale(0.98);
+}
+
+.contact-form-wrapper .submit-btn:disabled {
+    background: #6c8fb3;
+    border-color: #6c8fb3;
+    color: #fff;
+    cursor: wait;
 }
 
 .contact-info-wrapper {
@@ -72,7 +89,7 @@
 .contact-info-wrapper .heading {
     font-size: 28px;
     font-weight: 700;
-    color: var(--gradient-primary);
+    color: var(--primary);
     margin-bottom: 25px;
 }
 
@@ -82,7 +99,7 @@
 
 .contact-info-wrapper .info-label {
     font-weight: 600;
-    color: var(--gradient-primary);
+    color: var(--primary);
     margin-right: 5px;
 }
 
@@ -92,7 +109,7 @@
 }
 
 .contact-info-wrapper a:hover {
-    color: var(--gradient-primary);
+    color: var(--primary);
 }
 
 .map-container {

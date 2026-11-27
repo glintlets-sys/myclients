@@ -18,6 +18,7 @@ import { PriceSlab, Product, ProductCard, Variant } from '@shared/core/models';
 import { clampQty, qtyLimits, slabFor, sortedSlabs, unitPriceFor } from '../core/purchase-rules';
 import { ToasterService } from '@shared/ui/toaster.service';
 import { ToastType } from '@shared/ui/toaster';
+import { Tds, readTds } from '@shared/core/tds';
 
 /** Product page view model (the fields the approved template renders). */
 interface ProductView {
@@ -105,6 +106,8 @@ export class ProductComponent implements OnInit {
   readonly availableStock = MAX_QTY;
   /** YouTube embed (sanitized) for the iframe. */
   videoUrl: SafeResourceUrl | null = null;
+  /** TDS section: rows + optional download (customFields.tds; older products fall back to specs / first document). */
+  tds: Tds = { rows: [] };
   /** Self-hosted video URL; when present it is shown instead of the YouTube video. */
   videoFileUrl: string | null = null;
 
@@ -172,6 +175,11 @@ export class ProductComponent implements OnInit {
   private setProduct(p: Product, categorySlug?: string, categoryName?: string) {
     const variants = this.activeVariants(p);
     const images = p.images?.length ? p.images : (p.thumbnail ? [p.thumbnail] : []);
+    const tds = readTds(p);
+    this.tds = {
+      download: tds.download ?? p.documents?.find(d => /^https?:\/\//i.test(d.url))?.url,
+      rows: tds.rows.length ? tds.rows : (p.specs ?? []).filter(x => x.label && x.value)
+    };
     this.product = {
       id: p.id,
       slug: p.slug,

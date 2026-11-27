@@ -83,6 +83,38 @@
               </label>
             </div>
           </div>
+          <div class="form-group mt-3 mb-0">
+            <label for="signatureUrl" class="form-label">Invoice signature</label>
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+              <img *ngIf="store.signatureUrl" [src]="store.signatureUrl" alt="Signature" class="logo-preview" style="background:#fff">
+              <input type="url" id="signatureUrl" name="signatureUrl" class="form-control flex-grow-1" style="max-width: 420px"
+                     [(ngModel)]="store.signatureUrl" placeholder="Upload a signature image">
+              <label class="btn btn-outline-secondary mb-0" [class.disabled]="uploadingSignature">
+                <i class="fas me-1" [class.fa-upload]="!uploadingSignature" [class.fa-spinner]="uploadingSignature" [class.fa-spin]="uploadingSignature"></i>
+                {{ uploadingSignature ? 'Uploading...' : 'Upload' }}
+                <input type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onSignatureSelected($event)">
+              </label>
+              <button *ngIf="store.signatureUrl" type="button" class="btn btn-outline-danger" (click)="removeSignature()" title="Remove signature">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="form-text">Printed above "Authorised signatory" on invoices (also on invoices already issued). Best: a PNG with a white or transparent background.</div>
+          </div>
+        </div>
+
+        <!-- Social media -->
+        <div class="settings-block">
+          <h5 class="mb-3"><i class="fas fa-share-alt me-2"></i>Social Media Links</h5>
+          <p class="text-muted small">The website header and footer show an icon for each link. Leave a box blank to hide that icon.</p>
+          <div class="row">
+            <div class="col-md-6" *ngFor="let n of socialNetworks">
+              <div class="form-group mb-3">
+                <label [for]="'social-' + n.key" class="form-label"><i [class]="n.icon + ' me-1'"></i>{{ n.label }}</label>
+                <input type="url" [id]="'social-' + n.key" [name]="'social-' + n.key" class="form-control"
+                       [(ngModel)]="store.social[n.key]" [placeholder]="n.placeholder">
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Tax -->

@@ -11,6 +11,7 @@ import { SeoFieldsComponent, slugPreview } from '../admin-seo/seo-fields.compone
 import { apiErrorMessage } from '@shared/core/api.interceptor';
 import { ToasterService } from '@shared/ui/toaster.service';
 import { ToastType } from '@shared/ui/toaster';
+import { STANDARD_TDS_LABELS, TdsRow, readTds, writeTds } from '@shared/core/tds';
 
 /** Variant row in the editor: money in rupees (as typed), stock as an editable number. */
 interface VariantForm {
@@ -51,6 +52,10 @@ interface ProductForm {
   packagingType: string;
   videoUrl: string;
   videoFileUrl: string;
+  /** TDS (Technical Data Sheet) download file link, uploaded to S3. */
+  tdsDownload: string;
+  /** TDS rows shown in the product page TDS section, in order. */
+  tdsRows: TdsRow[];
   applicationImage: string;
   images: string[];
   specs: string;
@@ -143,6 +148,7 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
   saving = false;
   uploadingImages = false;
   uploadingVideo = false;
+  uploadingTds = false;
   editorError = '';
   form: ProductForm = this.emptyForm();
   /** Full product as loaded, so fields the editor does not show are preserved on save. */
@@ -569,6 +575,63 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
     this.form.videoFileUrl = '';
   }
 
+  // ---------- TDS (Technical Data Sheet): customFields.tds ----------
+
+  /** Upload the TDS file (PDF) to S3; the product page shows a Download button once a file is set. */
+  async onTdsFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+      this.editorError = 'The TDS must be a PDF file';
+      input.value = '';
+      return;
+    }
+    this.uploadingTds = true;
+    this.editorError = '';
+    try {
+      this.form.tdsDownload = await this.api.upload(file);
+    } catch (err) {
+      this.editorError = apiErrorMessage(err, 'TDS upload failed');
+    } finally {
+      this.uploadingTds = false;
+      input.value = '';
+    }
+  }
+
+  removeTdsFile(): void {
+    this.form.tdsDownload = '';
+  }
+
+  addTdsRow(): void {
+    this.form.tdsRows.push({ label: '', value: '' });
+  }
+
+  removeTdsRow(i: number): void {
+    this.form.tdsRows.splice(i, 1);
+  }
+
+  moveTdsRow(i: number, dir: -1 | 1): void {
+    const j = i + dir;
+    if (j < 0 || j >= this.form.tdsRows.length) return;
+    [this.form.tdsRows[i], this.form.tdsRows[j]] = [this.form.tdsRows[j], this.form.tdsRows[i]];
+  }
+
+  /** Adds the rows the old wilber.co.in TDS table had (Product Type, Appearance, ...) that are not there yet. */
+  addStandardTdsRows(): void {
+    const have = new Set(this.form.tdsRows.map(r => r.label.trim().toLowerCase()));
+    for (const label of STANDARD_TDS_LABELS) if (!have.has(label.toLowerCase())) this.form.tdsRows.push({ label, value: '' });
+  }
+
+  /** Rows of the product being viewed (read-only panel). */
+  tdsRowsOf(p: Product): TdsRow[] {
+    return readTds(p).rows;
+  }
+
+  tdsDownloadOf(p: Product): string | undefined {
+    return readTds(p).download;
+  }
+
   removeImage(index: number): void {
     this.form.images.splice(index, 1);
   }
@@ -656,7 +719,7 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
   private emptyForm(): ProductForm {
     return {
       name: '', slug: '', code: '', brand: '', categoryIds: [], shortDescription: '', description: '', badge: '', tags: '',
-      hsn: '', taxRatePercent: null, packagingType: '', videoUrl: '', videoFileUrl: '', applicationImage: '', images: [], specs: '', features: '',
+      hsn: '', taxRatePercent: null, packagingType: '', videoUrl: '', videoFileUrl: '', tdsDownload: '', tdsRows: [], applicationImage: '', images: [], specs: '', features: '',
       applications: '', considerations: '', howToApply: '', seoTitle: '', seoDescription: '', active: true, featured: false,
       sortOrder: 0, stockManaged: true, hideWhenOutOfStock: false, minOrderQty: null, maxOrderQty: null,
       variants: [{ ...newVariant(), name: 'Standard' }]
@@ -680,6 +743,8 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
       packagingType: p.packagingType ?? '',
       videoUrl: p.videoUrl ?? '',
       videoFileUrl: p.videoFileUrl ?? '',
+      tdsDownload: readTds(p).download ?? '',
+      tdsRows: readTds(p).rows.map(r => ({ ...r })),
       applicationImage: p.applicationImage ?? '',
       images: [...(p.images ?? [])],
       specs: (p.specs ?? []).map(s => `${s.label}: ${s.value}`).join('\n'),
@@ -755,6 +820,8 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
       packagingType: opt(f.packagingType),
       videoUrl: opt(f.videoUrl),
       videoFileUrl: opt(f.videoFileUrl),
+      // other custom fields are kept; tds null = removed (the server drops empty ones)
+      customFields: { ...(base.customFields ?? {}), tds: writeTds(f.tdsDownload, f.tdsRows) ?? null } as Product['customFields'],
       applicationImage: opt(f.applicationImage),
       images: f.images,
       thumbnail: thumbnailStillValid ? base.thumbnail : f.images[0],

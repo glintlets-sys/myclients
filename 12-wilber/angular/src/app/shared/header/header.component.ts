@@ -16,6 +16,7 @@ import { SessionService } from '@shared/core/session.service';
 import { ApiService } from '@shared/core/api.service';
 import { CartStoreService } from '../../core/cart-store.service';
 import { environment } from '../../../environments/environment';
+import { SocialLink, socialLinks } from '../../core/social-links';
 
 @Component({
   selector: 'app-header',
@@ -39,6 +40,8 @@ export class HeaderComponent implements OnInit {
   /** Top-bar contact details from admin → General Settings (fall back to the built-in Wilber values). */
   supportEmail = 'support@wilber.co.in';
   businessHours = 'Mon - Sat 9.00 - 18.00';
+  /** Social icons with a link set in admin; none = no icons. */
+  social: SocialLink[] = [];
 
   get currentUser() { return this.session.user(); }
   get isAdmin(): boolean { return this.session.isStaff(); }
@@ -49,6 +52,7 @@ export class HeaderComponent implements OnInit {
     // Top-bar email and shop timings come from the published store config (admin → General Settings).
     this.catalog.config().pipe(take(1)).subscribe(cfg => {
       if (cfg?.store?.supportEmail) this.supportEmail = cfg.store.supportEmail;
+      this.social = socialLinks(cfg);
       // businessHours is optional; '' from admin means "hide it".
       if (cfg?.store?.businessHours !== undefined && cfg?.store?.businessHours !== null) {
         this.businessHours = cfg.store.businessHours;

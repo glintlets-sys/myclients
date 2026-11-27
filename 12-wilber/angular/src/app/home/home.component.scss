@@ -111,3 +111,16 @@ a.banner-media { display: block; color: inherit; }
   color: #fff;
 }
 .marketing-tile-cap h3 { color: #fff; margin-bottom: 8px; }
+
+/* Send Message (home contact form): darker blue on hover, orange while pressed */
+.contact-form .btn-primary:hover,
+.contact-form .btn-primary:focus-visible {
+    background: #04437e;
+    color: #fff;
+}
+
+.contact-form .btn-primary:active {
+    background: var(--secondary);
+    color: #fff;
+    transform: scale(0.98);
+}

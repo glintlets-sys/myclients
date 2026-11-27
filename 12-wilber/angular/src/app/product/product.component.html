@@ -219,63 +219,32 @@
     <!-- Product Info Content -->
     <div class="row mt-4">
       <div class="col-12">
+        <!-- TDS: product.customFields.tds (admin → product → TDS). Download only when a file was uploaded. -->
         <div id="product-info-tds" class="product-info-content">
           <div class="card">
             <div class="card-body">
               <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2 class="section-heading mb-0">{{ product?.name }} - TDS</h2>
-                <a [attr.href]="product?.documents?.[0]?.url || '#'" target="_blank" rel="noopener" class="download-btn">
+                <a *ngIf="tds.download" [href]="tds.download" target="_blank" rel="noopener" class="download-btn" download>
                   <i class="fas fa-file-download"></i> Download
                 </a>
               </div>
-              <div class="table-responsive">
+              <div class="table-responsive" *ngIf="tds.rows.length">
                 <table class="table table-striped">
                   <tbody>
-                    <tr *ngFor="let spec of product?.specs">
-                      <th width="30%">{{ spec.label }}</th>
-                      <td>{{ spec.value }}</td>
+                    <tr *ngFor="let row of tds.rows; let first = first">
+                      <th [attr.width]="first ? '30%' : null">{{ row.label }}</th>
+                      <td>{{ row.value }}</td>
                     </tr>
-                    <ng-container *ngIf="!product?.specs?.length">
-                    <tr>
-                      <th width="30%">Product Type</th>
-                      <td>Cement-based tile adhesive</td>
-                    </tr>
-                    <tr>
-                      <th>Appearance</th>
-                      <td>Grey/White Powder</td>
-                    </tr>
-                    <tr>
-                      <th>Application</th>
-                      <td>Internal</td>
-                    </tr>
-                    <tr>
-                      <th>Water Demand</th>
-                      <td>5.0 - 5.5 liters per 20 kg bag</td>
-                    </tr>
-                    <tr>
-                      <th>Open Time</th>
-                      <td>Approx. 20 minutes</td>
-                    </tr>
-                    <tr>
-                      <th>Pot Life</th>
-                      <td>2-3 hours</td>
-                    </tr>
-                    <tr>
-                      <th>Adjustment Time</th>
-                      <td>15-20 minutes</td>
-                    </tr>
-                    <tr>
-                      <th>Set Time</th>
-                      <td>24 hours</td>
-                    </tr>
-                    </ng-container>
                   </tbody>
                 </table>
               </div>
+              <p *ngIf="!tds.rows.length && !tds.download" class="text-muted mb-0">The technical data sheet for this product will be available soon.</p>
+              <p *ngIf="!tds.rows.length && tds.download" class="text-muted mb-0">Download the technical data sheet for full details.</p>
             </div>
           </div>
         </div>
-        
+
         <div id="product-info-drawing" class="product-info-content">
           <div class="card">
             <div class="card-body">
