@@ -95,7 +95,7 @@ export class AdminApi extends ApiService {
     if (!res.ok) {
       const body = await res.text().catch(() => '');
       const code = /<Code>([^<]+)<\/Code>/.exec(body)?.[1];
-      throw new Error(`Image upload failed (${res.status}${code ? ' ' + code : ''})`);
+      throw new Error(`Upload failed (${res.status}${code ? ' ' + code : ''})`);
     }
     return target.publicUrl;
   }
@@ -124,6 +124,10 @@ export interface NewCustomer {
 const MEDIA_TYPES: Record<string, string> = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
   svg: 'image/svg+xml', pdf: 'application/pdf', mp4: 'video/mp4',
+  doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  txt: 'text/plain', csv: 'text/csv', zip: 'application/zip',
 };
 
 /** Content type the API accepts: from the browser, else from the file extension ("image/jpg" and blank types happen). */
@@ -131,5 +135,6 @@ function mediaType(file: File): string {
   const t = (file.type || '').toLowerCase();
   if (t === 'image/jpg' || t === 'image/pjpeg') return 'image/jpeg';
   if (Object.values(MEDIA_TYPES).includes(t)) return t;
-  return MEDIA_TYPES[(file.name.split('.').pop() ?? '').toLowerCase()] ?? '';
+  // any other file (e.g. a TDS in another format) is stored as a plain download; the server refuses pages/scripts/programs
+  return MEDIA_TYPES[(file.name.split('.').pop() ?? '').toLowerCase()] ?? 'application/octet-stream';
 }

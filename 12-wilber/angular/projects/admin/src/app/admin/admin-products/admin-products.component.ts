@@ -577,16 +577,11 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
 
   // ---------- TDS (Technical Data Sheet): customFields.tds ----------
 
-  /** Upload the TDS file (PDF) to S3; the product page shows a Download button once a file is set. */
+  /** Upload the TDS file (any document type) straight to S3 with a signed URL; the product page then shows Download. */
   async onTdsFileSelected(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
-    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
-      this.editorError = 'The TDS must be a PDF file';
-      input.value = '';
-      return;
-    }
     this.uploadingTds = true;
     this.editorError = '';
     try {
@@ -597,6 +592,13 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
       this.uploadingTds = false;
       input.value = '';
     }
+  }
+
+  /** "Sealer-300-TDS.pdf" from the uploaded file link (uploads are stored as <random>-<original name>). */
+  tdsFileName(url: string): string {
+    let name = url.split('?')[0].split('/').pop() ?? '';
+    try { name = decodeURIComponent(name); } catch { /* keep as is */ }
+    return name.replace(/^[a-z0-9]{8,12}-/i, '') || 'TDS file';
   }
 
   removeTdsFile(): void {

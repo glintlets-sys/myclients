@@ -27,6 +27,8 @@ const SECTION_PERMISSION: Record<string, string> = {
   stock: 'stock_management',
   'stock-consignment': 'stock_management',
   customers: 'customers',
+  // Customers → Newsletter Subscribers (same permission the API checks)
+  newsletter: 'customers',
   blogs: 'blogs',
   recommendations: 'recommendations',
   settings: 'settings',
@@ -98,7 +100,7 @@ export class RolePermissionsService {
 
   getAccessibleSections(_userRole?: string): string[] {
     const all = ['dashboard', 'products', 'categories', 'orders', 'confirmations', 'staff-order', 'quotes', 'invoices', 'collections',
-      'seo', 'stock-consignment', 'customers', 'blogs', 'recommendations', 'banners', 'testimonials', 'reports', 'audit', 'settings', 'admin-users',
+      'seo', 'stock-consignment', 'customers', 'newsletter', 'blogs', 'recommendations', 'banners', 'testimonials', 'reports', 'audit', 'settings', 'admin-users',
       'access-control', 'profile'];
     return all.filter(s => this.canAccessSection('', s));
   }

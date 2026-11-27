@@ -460,7 +460,7 @@
         <div class="ro ro-wide"><dt>YouTube Video</dt><dd>{{ detailProduct.videoUrl || '—' }}</dd></div>
         <div class="ro ro-wide"><dt>Uploaded Video</dt><dd>{{ detailProduct.videoFileUrl || '—' }}</dd></div>
         <div class="ro ro-wide"><dt>TDS file</dt><dd>
-          <a *ngIf="tdsDownloadOf(detailProduct) as tdsUrl; else noTdsFile" [href]="tdsUrl" target="_blank" rel="noopener">Open PDF</a>
+          <a *ngIf="tdsDownloadOf(detailProduct) as tdsUrl; else noTdsFile" [href]="tdsUrl" target="_blank" rel="noopener">Open file</a>
           <ng-template #noTdsFile><span class="text-muted">— (no Download button on the website)</span></ng-template>
         </dd></div>
         <div class="ro ro-wide"><dt>TDS details</dt><dd>
@@ -766,18 +766,21 @@
         </h6>
         <div class="row g-3 mb-2">
           <div class="col-md-8">
-            <label class="form-label">TDS file (PDF)</label>
-            <div class="input-group">
-              <input class="form-control" name="tdsDownload" [(ngModel)]="form.tdsDownload" placeholder="Upload a PDF or paste a link">
-              <label class="btn btn-outline-secondary mb-0" [class.disabled]="uploadingTds" title="Upload TDS PDF">
-                <i class="fas" [ngClass]="uploadingTds ? 'fa-spinner fa-spin' : 'fa-upload'"></i>
-                <input type="file" accept="application/pdf,.pdf" class="d-none" (change)="onTdsFileSelected($event)" [disabled]="uploadingTds">
+            <label class="form-label">TDS file <small class="text-muted">(PDF, Word, Excel, image… — downloaded as is)</small></label>
+            <!-- Upload only: the file goes straight to S3 via a signed upload URL and its link is filled in here. -->
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span *ngIf="form.tdsDownload" class="tds-file border rounded px-2 py-1 bg-light">
+                <i class="fas fa-file-alt text-primary me-1"></i>
+                <a [href]="form.tdsDownload" target="_blank" rel="noopener" title="Open the file">{{ tdsFileName(form.tdsDownload) }}</a>
+              </span>
+              <span *ngIf="!form.tdsDownload && !uploadingTds" class="text-muted small">No file — the website shows no Download button.</span>
+              <label class="btn btn-sm btn-outline-primary mb-0" [class.disabled]="uploadingTds">
+                <i class="fas me-1" [ngClass]="uploadingTds ? 'fa-spinner fa-spin' : 'fa-upload'"></i>
+                {{ uploadingTds ? 'Uploading…' : form.tdsDownload ? 'Replace file' : 'Upload file' }}
+                <input type="file" class="d-none" (change)="onTdsFileSelected($event)" [disabled]="uploadingTds">
               </label>
-              <a *ngIf="form.tdsDownload" class="btn btn-outline-primary" [href]="form.tdsDownload" target="_blank" rel="noopener" title="Open the file">
-                <i class="fas fa-external-link-alt"></i>
-              </a>
-              <button *ngIf="form.tdsDownload" type="button" class="btn btn-outline-danger" (click)="removeTdsFile()" title="Remove the file">
-                <i class="fas fa-times"></i>
+              <button *ngIf="form.tdsDownload && !uploadingTds" type="button" class="btn btn-sm btn-outline-danger" (click)="removeTdsFile()" title="Remove the file">
+                <i class="fas fa-times me-1"></i>Remove
               </button>
             </div>
           </div>
