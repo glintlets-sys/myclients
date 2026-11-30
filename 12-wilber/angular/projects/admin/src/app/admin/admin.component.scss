@@ -3,9 +3,12 @@
   background-color: #f8f9fa;
 }
 
+/* 2026 look (see src/theme.scss): deep Wilber blue with a soft top-light sheen, red/blue tile band underneath */
 .admin-header {
-  background: linear-gradient(135deg, #065baa, #054a8a) !important;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .03) 46%, rgba(0, 0, 0, .06) 100%),
+    #0a4b8c !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16);
 }
 
 .sidebar {

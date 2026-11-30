@@ -1,0 +1,317 @@
+/*
+ * Admin look, 2026 ("polished stone"). CSS only: no markup, behaviour or layout changes.
+ * Granite canvas, white panels, slate ink; Wilber blue only for actions and "where am I"; Wilber red only for
+ * destructive actions. The single bold touch is the red/blue band (from the category tiles) under the header.
+ * Loaded last from styles.scss, so it wins over Bootstrap and the older global rules; component styles are
+ * overridden here with !important only where the old component rule would otherwise win.
+ */
+
+:root {
+  --ws-canvas: #eef1f0;
+  --ws-surface: #ffffff;
+  --ws-ink: #17212b;
+  --ws-muted: #5e6b78;
+  --ws-line: #d9e0de;
+  --ws-line-soft: #e8edeb;
+  --ws-blue: #0b5cab;
+  --ws-blue-deep: #0a4b8c;
+  --ws-blue-tint: #e7f0f9;
+  --ws-red: #c8322b;
+  --ws-radius: 10px;
+  --ws-radius-sm: 8px;
+  --ws-focus: 0 0 0 3px rgba(11, 92, 171, .28);
+
+  /* old variables used by inline styles keep working, in the new colours */
+  --primary: var(--ws-blue);
+  --primary-color: var(--ws-blue);
+  --accent: var(--ws-blue);
+  --dark: var(--ws-ink);
+  --gradient-primary: var(--ws-blue);
+
+  /* Bootstrap 5 tokens */
+  --bs-body-font-family: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --bs-body-color: var(--ws-ink);
+  --bs-body-bg: var(--ws-canvas);
+  --bs-border-color: var(--ws-line);
+  --bs-primary: var(--ws-blue);
+  --bs-primary-rgb: 11, 92, 171;
+  --bs-link-color: var(--ws-blue);
+  --bs-link-color-rgb: 11, 92, 171;
+  --bs-link-hover-color: var(--ws-blue-deep);
+  --bs-border-radius: var(--ws-radius-sm);
+}
+
+body {
+  font-family: var(--bs-body-font-family);
+  font-size: 0.9375rem;
+  color: var(--ws-ink);
+  background-color: var(--ws-canvas);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* numbers line up in tables, totals and stat tiles */
+table, .h5, .h4, .h3, h5, h4, h3, .badge, .stats-card { font-variant-numeric: tabular-nums; }
+
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--ws-ink); letter-spacing: -0.012em; }
+
+/* Page titles ("Dashboard", "Manage Products", …) and the section titles inside screens */
+.content-section h1.h2 { font-size: 1.75rem !important; font-weight: 650 !important; color: var(--ws-ink) !important; }
+.panel-title { color: var(--ws-ink); font-weight: 650; letter-spacing: -0.012em; }
+.panel-title > i, h3 > i.fas, h4 > i.fas { color: var(--ws-blue); }
+
+/* sentence case instead of shouting labels */
+.text-uppercase { text-transform: none !important; letter-spacing: 0 !important; }
+
+/* ---------- top bar + header ---------- */
+.admin-topbar {
+  background: var(--ws-surface) !important;
+  border-bottom: 1px solid var(--ws-line) !important;
+  .brand { color: var(--ws-ink) !important; letter-spacing: -0.01em; }
+}
+
+.admin-header {
+  /* background + sheen: admin.component.scss (its rule is component-scoped) */
+  position: relative;
+  /* the one accent: Wilber's red + blue band, as on the category tiles */
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--ws-red) 0 18%, #2f7fd0 18% 100%);
+  }
+  .admin-title { font-weight: 650; letter-spacing: -0.02em; }
+  .badge.bg-light {
+    background: rgba(255, 255, 255, .14) !important;
+    color: #fff !important;
+    border: 1px solid rgba(255, 255, 255, .28);
+    font-weight: 500;
+  }
+  .profile-btn { border-color: rgba(255, 255, 255, .4) !important; }
+}
+
+/* ---------- menu (left rail) ---------- */
+.admin-container, .admin-content { background: var(--ws-canvas) !important; }
+
+.sidebar {
+  background: var(--ws-surface) !important;
+  box-shadow: none !important;
+  border-right: 1px solid var(--ws-line);
+}
+
+.admin-sidebar {
+  padding: 8px 10px 0;
+  .sidebar-section { border-bottom: 0 !important; margin-bottom: 4px; }
+  .sidebar-header {
+    background: transparent !important;
+    padding: 12px 10px 6px !important;
+    font-size: 0.8rem;
+    font-weight: 600 !important;
+    color: var(--ws-muted) !important;
+    justify-content: flex-start !important;
+    gap: 2px;
+    border-radius: var(--ws-radius-sm);
+    transition: color .15s ease !important;
+    > i:first-child { color: var(--ws-muted); }
+    > i:last-child { margin-left: auto; font-size: 10px !important; }
+    &:hover { background: transparent !important; color: var(--ws-ink) !important; }
+  }
+  .sidebar-menu li .sidebar-item {
+    padding: 8px 12px 8px 14px !important;
+    margin: 1px 0;
+    border-radius: var(--ws-radius-sm);
+    color: #34414e !important;
+    font-size: 0.875rem;
+    display: flex !important;
+    align-items: center;
+    text-align: left;
+    line-height: 1.3;
+    .badge { margin-left: auto !important; flex: none; }
+    border-left: 3px solid transparent !important;
+    transition: background-color .15s ease, color .15s ease !important;
+    i { color: #7c8995; margin-right: 10px !important; flex: none; }
+    &:hover:not(:disabled) {
+      background: var(--ws-canvas) !important;
+      color: var(--ws-ink) !important;
+      padding-left: 14px !important;
+    }
+    &.active, &.active:hover:not(:disabled) {
+      background: var(--ws-blue-tint) !important;
+      color: var(--ws-blue-deep) !important;
+      font-weight: 600 !important;
+      border-left: 3px solid var(--ws-blue) !important;
+      i { color: var(--ws-blue); }
+    }
+    &:focus-visible { outline: 0; box-shadow: var(--ws-focus); }
+  }
+}
+
+/* ---------- panels ---------- */
+.card {
+  border: 1px solid var(--ws-line) !important;
+  border-radius: var(--ws-radius) !important;
+  box-shadow: none !important;
+  background: var(--ws-surface);
+}
+.content-section .card { box-shadow: none !important; }
+.card.shadow, .shadow, .shadow-sm { box-shadow: none !important; }
+
+.card-header {
+  background: var(--ws-surface) !important;
+  color: var(--ws-ink) !important;
+  border-bottom: 1px solid var(--ws-line-soft) !important;
+  font-weight: 600;
+  &:first-child { border-radius: var(--ws-radius) var(--ws-radius) 0 0 !important; }
+  h5, h6, .h5, .h6 { color: var(--ws-ink) !important; font-weight: 600 !important; }
+  i.fas, i.far { color: var(--ws-blue); }
+}
+/* the solid-blue title bars (inline style or bg-primary) become calm white headers */
+.card-header[style*="gradient-primary"], .card-header.bg-primary {
+  background: var(--ws-surface) !important;
+  color: var(--ws-ink) !important;
+}
+.card-header.bg-primary.text-white, .card-header[style*="gradient-primary"] * { color: var(--ws-ink) !important; }
+.card-header[style*="gradient-primary"] i, .card-header.bg-primary i { color: var(--ws-blue) !important; }
+.card-footer { background: #f7f9f8 !important; border-top: 1px solid var(--ws-line-soft) !important; }
+
+/* dashboard tiles: flat, a slim colour key instead of the thick bar, no hover jump */
+.stats-card {
+  transition: border-color .15s ease !important;
+  &:hover { transform: none !important; box-shadow: none !important; border-color: #c3ccca !important; }
+  &.border-left-primary { border-left: 3px solid var(--ws-blue) !important; }
+  &.border-left-success { border-left: 3px solid #1f9d6b !important; }
+  &.border-left-info    { border-left: 3px solid #2a8fa8 !important; }
+  &.border-left-warning { border-left: 3px solid #d49b16 !important; }
+  .text-xs { font-size: 0.8rem !important; font-weight: 600 !important; }
+  .text-success { color: #1f9d6b !important; }
+  .text-info { color: #2a8fa8 !important; }
+  .text-warning { color: #b07f0c !important; }
+  .h5 { font-size: 1.6rem; font-weight: 650 !important; color: var(--ws-ink) !important; }
+  .text-gray-300 { color: #cfd7d5 !important; }
+}
+.clickable-card:hover { transform: none !important; }
+.clickable-card:hover::before { display: none !important; }
+
+/* ---------- tables ---------- */
+.table {
+  --bs-table-hover-bg: #f4f7f6;
+  color: var(--ws-ink);
+  > :not(caption) > * > * { border-color: var(--ws-line-soft) !important; padding-top: .7rem; padding-bottom: .7rem; }
+  thead th, .table-light th, th {
+    background: #f6f8f7 !important;
+    color: var(--ws-muted) !important;
+    font-weight: 600 !important;
+    font-size: 0.8rem;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    border-bottom: 1px solid var(--ws-line) !important;
+  }
+  td { color: var(--ws-ink) !important; }
+  .btn:hover { transform: none !important; }
+}
+.table-light { --bs-table-bg: #f6f8f7; --bs-table-color: var(--ws-muted); }
+
+/* ---------- buttons ---------- */
+.btn {
+  border-radius: var(--ws-radius-sm);
+  font-weight: 500;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease !important;
+  &:hover { transform: none !important; }
+  &:focus-visible { box-shadow: var(--ws-focus) !important; }
+}
+.btn-primary, .content-section .btn-primary {
+  background: var(--ws-blue) !important;
+  border: 1px solid var(--ws-blue) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  &:hover, &:active { background: var(--ws-blue-deep) !important; border-color: var(--ws-blue-deep) !important; box-shadow: none !important; }
+  &:disabled, &.disabled { background: #7fa6cc !important; border-color: #7fa6cc !important; }
+}
+.btn-outline-primary {
+  color: var(--ws-blue) !important;
+  border-color: #b9cfe5 !important;
+  background: var(--ws-surface);
+  &:hover, &:active, &.active { background: var(--ws-blue-tint) !important; color: var(--ws-blue-deep) !important; border-color: var(--ws-blue) !important; }
+}
+.btn-outline-secondary {
+  color: #3d4a57 !important;
+  border-color: var(--ws-line) !important;
+  background: var(--ws-surface);
+  &:hover, &:active { background: #f1f4f3 !important; color: var(--ws-ink) !important; border-color: #c3ccca !important; }
+}
+.btn-outline-danger {
+  color: var(--ws-red) !important;
+  border-color: #ebc3c0 !important;
+  &:hover, &:active { background: #fbeceb !important; color: #a3241e !important; border-color: var(--ws-red) !important; }
+}
+.btn-danger { background: var(--ws-red) !important; border-color: var(--ws-red) !important; }
+.btn-success { background: #1f8a5e !important; border-color: #1f8a5e !important; }
+.admin-header .btn-outline-light:hover { color: var(--ws-blue-deep) !important; }
+
+/* ---------- forms ---------- */
+.form-control, .form-select {
+  border-color: var(--ws-line);
+  border-radius: var(--ws-radius-sm);
+  color: var(--ws-ink);
+  &:focus { border-color: var(--ws-blue); box-shadow: var(--ws-focus); }
+}
+.form-label, label.form-label { color: #34414e; font-weight: 500; font-size: 0.875rem; }
+.form-check-input:checked { background-color: var(--ws-blue); border-color: var(--ws-blue); }
+.form-check-input:focus { box-shadow: var(--ws-focus); }
+.input-group-text { background: #f6f8f7; border-color: var(--ws-line); color: var(--ws-muted); }
+
+/* ---------- small pieces ---------- */
+.badge { font-weight: 600; border-radius: 6px; }
+.badge.bg-primary { background: var(--ws-blue) !important; }
+.alert { border-radius: var(--ws-radius); }
+.modal-content { border: 1px solid var(--ws-line); border-radius: 14px; }
+.modal-header { border-bottom-color: var(--ws-line-soft); }
+.modal-footer { border-top-color: var(--ws-line-soft); }
+.dropdown-menu { border-color: var(--ws-line); border-radius: var(--ws-radius); box-shadow: 0 8px 24px rgba(23, 33, 43, .08); }
+.page-link { color: var(--ws-blue); border-color: var(--ws-line); }
+.page-item.active .page-link { background: var(--ws-blue); border-color: var(--ws-blue); }
+.nav-tabs { border-bottom-color: var(--ws-line); }
+.nav-tabs .nav-link { color: var(--ws-muted); border-radius: var(--ws-radius-sm) var(--ws-radius-sm) 0 0; }
+.nav-tabs .nav-link.active { color: var(--ws-blue-deep); font-weight: 600; border-color: var(--ws-line) var(--ws-line) var(--ws-surface); }
+.text-primary { color: var(--ws-blue) !important; }
+.bg-light { background-color: #f6f8f7 !important; }
+.spinner-border { color: var(--ws-blue); }
+.border-bottom { border-bottom-color: var(--ws-line) !important; }
+
+/* respect people who turn motion off */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation-duration: .01ms !important; }
+}
+
+/* ---------- gloss: a restrained lacquer, like sealed stone ---------- */
+/* primary actions: soft top highlight and a hairline sheen */
+.btn-primary, .content-section .btn-primary {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, 0) 55%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 1px 2px rgba(10, 75, 140, .25) !important;
+  &:hover, &:active { background-image: linear-gradient(180deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, 0) 55%) !important; }
+}
+.btn-danger, .btn-success {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, 0) 55%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2) !important;
+}
+/* current menu item: glazed tint */
+.admin-sidebar .sidebar-menu li .sidebar-item.active,
+.admin-sidebar .sidebar-menu li .sidebar-item.active:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f1f7fd 0%, var(--ws-blue-tint) 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(11, 92, 171, .08);
+}
+/* panels: a faint glaze along the top edge and a whisper of depth, so white sits on stone */
+.card {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(250, 252, 251, 1) 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(23, 33, 43, .04) !important;
+}
+.card.shadow, .content-section .card { box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(23, 33, 43, .04) !important; }
+.card-header { background-image: linear-gradient(180deg, #fff 0%, #fafcfb 100%) !important; }
+/* inputs: slightly inset, like a polished slab edge */
+.form-control, .form-select { box-shadow: inset 0 1px 1px rgba(23, 33, 43, .04); }
+.form-control:focus, .form-select:focus { box-shadow: var(--ws-focus); }
+
+/* editable fields are white; only disabled / read-only ones keep a grey fill */
+.form-control:not(:disabled):not([readonly]), .form-select:not(:disabled) { background-color: #fff !important; }
+.form-control:disabled, .form-control[readonly], .form-select:disabled { background-color: #f1f4f3 !important; color: var(--ws-muted); }
