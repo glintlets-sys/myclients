@@ -5,11 +5,11 @@ export const environment = {
   /** Glint Commerce API base URL (no trailing slash). */
   apiUrl: 'https://8zjj9tidxa.execute-api.ap-south-1.amazonaws.com',
   /** Tenant this admin manages (sent as X-Tenant). Switch to wilber-prod together with the storefront. */
-  tenant: 'wilber-stage',
+  tenant: 'wilber-prod',
   /** CDN base for published catalog JSON and media. */
   cdnUrl: 'https://dgc9s3tjkcr84.cloudfront.net',
   /** The tenant's storefront, for "View site" links. */
-  storefrontUrl: 'https://wilber.cloudshops.app',
+  storefrontUrl: 'https://www.wilber.co.in',
   /** Browser-tab icon (the tenant's logo mark) — replaces the default Angular favicon. */
-  favicon: 'https://wilber.cloudshops.app/assets/images/faviconlogo.png',
+  favicon: 'https://www.wilber.co.in/assets/images/faviconlogo.png',
 };

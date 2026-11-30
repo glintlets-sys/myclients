@@ -5,7 +5,7 @@ export const environment = {
   /** Glint Commerce API base URL (no trailing slash). */
   apiUrl: 'https://8zjj9tidxa.execute-api.ap-south-1.amazonaws.com',
   /** This storefront's tenant id on the platform. */
-  tenant: 'wilber-stage',
+  tenant: 'wilber-prod',
   /** CDN base for published catalog JSON; the API's /v1/config also reports it. */
   cdnUrl: 'https://dgc9s3tjkcr84.cloudfront.net',
   /** The tenant admin app (projects/admin); /admin on this site redirects there. */

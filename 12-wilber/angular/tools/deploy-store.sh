@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Build the storefront (src/) and deploy it to wilber.cloudshops.app, then refresh the pre-rendered SEO pages.
-#   tools/deploy-store.sh <aws-profile> [tenant] [stage]        e.g. tools/deploy-store.sh all-access-admin wilber-stage prod
+# Build the storefront (src/) and deploy it, then refresh the pre-rendered SEO pages.
+#   tools/deploy-store.sh <aws-profile> [tenant] [stage]        e.g. tools/deploy-store.sh all-access-admin wilber-prod prod
+#   wilber-prod  → www.wilber.co.in      (S3 wilberimpex,   CloudFront E2I5NHMTQ2V555)   — LIVE site (since 30 Nov 2026)
+#   wilber-stage → wilber.cloudshops.app (S3 wibler-angular, CloudFront EBUFHWO6SEHTO)
+#   src/environments/environment.prod.ts must name the same tenant (checked below).
 #
 #  1. ng build wilber-angular-app (production)
 #  2. sync dist → s3://wibler-angular (hashed assets: 1 year, immutable; old hashed files are KEPT on purpose: SEO pages
@@ -16,11 +19,17 @@
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash on Windows: keep "/*" and "/index.html" as-is
 PROFILE="${1:?usage: deploy-store.sh <aws-profile> [tenant] [stage]}"
-TENANT="${2:-wilber-stage}"
+TENANT="${2:-wilber-prod}"
 STAGE="${3:-prod}"
 REGION=ap-south-1           # the profile may default elsewhere (all-access-admin → ap-south-2)
-STORE_BUCKET="${STORE_BUCKET:-wibler-angular}"
-STORE_DISTRIBUTION="${STORE_DISTRIBUTION:-EBUFHWO6SEHTO}"
+case "$TENANT" in
+  wilber-prod)  DEF_BUCKET=wilberimpex;    DEF_DIST=E2I5NHMTQ2V555; SITE=https://www.wilber.co.in ;;
+  wilber-stage) DEF_BUCKET=wibler-angular; DEF_DIST=EBUFHWO6SEHTO;  SITE=https://wilber.cloudshops.app ;;
+  *) DEF_BUCKET=""; DEF_DIST=""; SITE="" ;;
+esac
+STORE_BUCKET="${STORE_BUCKET:-$DEF_BUCKET}"
+STORE_DISTRIBUTION="${STORE_DISTRIBUTION:-$DEF_DIST}"
+[[ -n "$STORE_BUCKET" && -n "$STORE_DISTRIBUTION" ]] || { echo "No bucket/distribution known for tenant $TENANT: set STORE_BUCKET and STORE_DISTRIBUTION" >&2; exit 1; }
 AWS=(aws --profile "$PROFILE" --region "$REGION")
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STACK="GlintCommerce-${STAGE}"
@@ -63,4 +72,4 @@ echo "Published: $(echo "$RESULT" | node -e 'let s="";process.stdin.on("data",d=
 "${AWS[@]}" cloudfront create-invalidation --distribution-id "$STORE_DISTRIBUTION" \
   --paths "/*" >/dev/null   # "/" alone did not clear the home page (Shoba, 4 Nov)
 
-echo "Storefront deployed: https://wilber.cloudshops.app (tenant $TENANT)"
+echo "Storefront deployed: ${SITE:-s3://$STORE_BUCKET} (tenant $TENANT)"
