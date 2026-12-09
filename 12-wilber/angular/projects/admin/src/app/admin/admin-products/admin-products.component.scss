@@ -322,6 +322,11 @@
     min-width: 90px;
   }
 
+  .variant-table .discount-input {
+    min-width: 96px;
+    flex-wrap: nowrap;
+  }
+
   .btn-white {
     background: white;
     border: 1px solid #d1d3e2;
@@ -466,7 +471,7 @@
     border-radius: 0;
   }
 
-  .variant-table { min-width: 760px; }
+  .variant-table { min-width: 860px; }
 }
 
 /* Product View/Edit as a full page (with breadcrumb) instead of a small modal */

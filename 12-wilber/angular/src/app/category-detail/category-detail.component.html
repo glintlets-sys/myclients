@@ -170,7 +170,10 @@
                                     <a [routerLink]="product.link">{{ product.name }}</a>
                                 </h4>
                                 <p class="product-description">{{ product.description }}</p>
-                                <div class="product-price" *ngIf="fromPrice(product) as price">From ₹{{ price | number:'1.0-2' }}</div>
+                                <div class="product-price" *ngIf="cardPrice(product) as price">
+                                    ₹{{ price | number:'1.0-2' }}
+                                    <span class="card-mrp" *ngIf="cardMrp(product) as mrp">MRP <del>₹{{ mrp | number:'1.0-2' }}</del></span>
+                                </div>
                                 <div class="product-size" *ngIf="product.card.variants.length">
                                     <button type="button" *ngFor="let v of product.card.variants"
                                             class="variant-pill"
@@ -179,7 +182,9 @@
                                             [disabled]="!v.inStock"
                                             (click)="selectVariant(product, v); $event.stopPropagation()"
                                             [title]="v.inStock ? v.name : v.name + ' — out of stock'">
-                                        {{ v.name }}
+                                        <span class="vp-name">{{ v.name }}</span>
+                                        <span class="vp-price" *ngIf="v.inStock">₹{{ variantPrice(v) | number:'1.0-2' }}</span>
+                                        <span class="vp-price vp-oos" *ngIf="!v.inStock">Out of stock</span>
                                     </button>
                                 </div>
                             </div>

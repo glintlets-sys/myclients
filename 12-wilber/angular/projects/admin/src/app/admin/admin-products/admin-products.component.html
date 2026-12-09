@@ -422,7 +422,7 @@
       <div class="table-responsive" *ngIf="(detailProduct.variants ?? []).length; else noVariants">
         <table class="table table-sm align-middle variants-table mb-0">
           <thead class="table-light">
-            <tr><th>Pack size</th><th>SKU</th><th class="text-end">Price</th><th class="text-end">MRP</th><th class="text-end">Weight</th><th class="text-end">Stock</th><th></th></tr>
+            <tr><th>Pack size</th><th>SKU</th><th class="text-end">Price</th><th class="text-end">MRP</th><th class="text-end">Discount</th><th class="text-end">Weight</th><th class="text-end">Stock</th><th></th></tr>
           </thead>
           <tbody>
             <tr *ngFor="let v of detailProduct.variants" [class.text-muted]="!v.active">
@@ -430,6 +430,13 @@
               <td><small class="text-muted">{{ v.sku || 'no SKU' }}</small></td>
               <td class="text-end">{{ v.pricePaise | money }}</td>
               <td class="text-end">{{ v.mrpPaise ? (v.mrpPaise | money) : '—' }}</td>
+              <td class="text-end">
+                <ng-container *ngIf="variantDiscountPaise(v) > 0; else noDisc">
+                  <span class="text-success">{{ variantDiscountPaise(v) | money }}</span>
+                  <small class="text-success d-block">{{ variantDiscountPct(v) }}% off</small>
+                </ng-container>
+                <ng-template #noDisc>—</ng-template>
+              </td>
               <td class="text-end">{{ v.weightKg ? v.weightKg + ' kg' : '—' }}</td>
               <td class="text-end">
                 <span class="badge" [class.bg-success]="(v.stock ?? 0) >= 10"
@@ -636,6 +643,7 @@
                 <th>SKU</th>
                 <th>Price (₹) *</th>
                 <th>MRP (₹)</th>
+                <th title="% off MRP. Type a discount and the price changes; change price or MRP and this updates.">Discount (%)</th>
                 <th>Weight (kg)</th>
                 <th>Stock</th>
                 <th>Active</th>
@@ -649,8 +657,16 @@
                   [title]="v.active ? '' : 'Hidden from the store - confirm the price and tick Active to show it'">
                 <td><input class="form-control form-control-sm" [name]="'vName' + i" [(ngModel)]="v.name" placeholder="e.g. 20 KG"></td>
                 <td><input class="form-control form-control-sm" [name]="'vSku' + i" [(ngModel)]="v.sku"></td>
-                <td><input type="number" min="0" step="0.01" class="form-control form-control-sm" [name]="'vPrice' + i" [(ngModel)]="v.price"></td>
-                <td><input type="number" min="0" step="0.01" class="form-control form-control-sm" [name]="'vMrp' + i" [(ngModel)]="v.mrp"></td>
+                <td><input type="number" min="0" step="0.01" class="form-control form-control-sm" [name]="'vPrice' + i" [(ngModel)]="v.price" (ngModelChange)="onPriceOrMrpChange(v)"></td>
+                <td><input type="number" min="0" step="0.01" class="form-control form-control-sm" [name]="'vMrp' + i" [(ngModel)]="v.mrp" (ngModelChange)="onPriceOrMrpChange(v)"></td>
+                <td>
+                  <div class="input-group input-group-sm discount-input">
+                    <input type="number" min="0" max="99" step="0.5" inputmode="decimal" class="form-control" [name]="'vDisc' + i"
+                           [ngModel]="v.discountPct" (ngModelChange)="onDiscountChange(v, $event)" [disabled]="!v.mrp"
+                           [title]="v.mrp ? 'Price = MRP less this %' : 'Enter MRP first'" placeholder="0">
+                    <span class="input-group-text">%</span>
+                  </div>
+                </td>
                 <td><input type="number" min="0" step="0.01" class="form-control form-control-sm" [name]="'vWeight' + i" [(ngModel)]="v.weightKg"></td>
                 <td><input type="number" min="0" step="1" class="form-control form-control-sm" [name]="'vStock' + i" [(ngModel)]="v.stock" [disabled]="!form.stockManaged"></td>
                 <td class="text-center"><input class="form-check-input" type="checkbox" [name]="'vActive' + i" [(ngModel)]="v.active"></td>
@@ -667,7 +683,7 @@
                 </td>
               </tr>
               <tr *ngIf="v.showRules" class="rules-row">
-                <td colspan="9">
+                <td colspan="10">
                   <div class="rules-editor">
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                       <strong class="small">Quantity slabs for {{ v.name || 'this pack size' }}

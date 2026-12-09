@@ -124,7 +124,7 @@
                             <span class="s-name">{{ s.name }}</span>
                             <span class="s-cat" *ngIf="s.category">{{ s.category }}</span>
                         </span>
-                        <span class="s-price" *ngIf="s.fromPrice">From ₹{{ s.fromPrice | number:'1.0-0' }}</span>
+                        <span class="s-price" *ngIf="s.fromPrice">₹{{ s.fromPrice | number:'1.0-0' }}</span>
                     </a>
                 </li>
             </ul>

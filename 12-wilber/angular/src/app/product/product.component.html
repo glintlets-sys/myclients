@@ -74,10 +74,14 @@
               <span>Packaging Type:</span>
               <span>{{ product?.packagingType || 'Polythene Bag' }}</span>
             </p>
+            <!-- With a discount (MRP above price): "MRP: ₹945" then "Price after discount: ₹548" -->
+            <p *ngIf="showMrp">
+              <span>MRP:</span>
+              <del class="text-muted">{{ selectedVariant?.mrpPaise | money }}</del>
+            </p>
             <p>
-              <span>Price:</span>
+              <span>{{ showMrp ? 'Price after discount:' : 'Price:' }}</span>
               <span class="product-price">{{ selectedVariant?.pricePaise | money }}</span>
-              <del *ngIf="showMrp" class="ms-2 text-muted">{{ selectedVariant?.mrpPaise | money }}</del>
             </p>
 
             <!-- Quantity slabs ("Buy 5+ at ₹X each"); the server applies them in the cart -->

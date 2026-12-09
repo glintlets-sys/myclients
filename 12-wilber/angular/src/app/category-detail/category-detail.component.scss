@@ -570,6 +570,13 @@ a.category-header.active .category-title {
     font-weight: 600;
     color: var(--primary);
     margin-bottom: 8px;
+
+    .card-mrp {
+        font-weight: 400;
+        font-size: 0.85em;
+        color: #8a9192;
+        margin-left: 6px;
+    }
 }
 
 .subcategory-intro {
@@ -692,26 +699,37 @@ a.category-header.active .category-title {
   margin: 6px 0 2px;
 }
 .variant-pill {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
   border: 1px solid #d0d5dd;
   background: #fff;
   color: #0f1e3c;
-  border-radius: 999px;
-  padding: 3px 12px;
-  font-size: 0.82rem;
-  line-height: 1.2;
+  border-radius: 14px;
+  padding: 5px 12px;
+  line-height: 1.15;
   cursor: pointer;
   transition: border-color .12s, background .12s, color .12s;
+
+  .vp-name { font-size: 0.82rem; }
+  .vp-price {
+    font-size: 0.72rem;
+    color: #5a6b6c;
+    font-variant-numeric: tabular-nums;
+  }
 
   &:hover:not(:disabled) { border-color: #2f4a4c; }
   &.selected {
     border-color: #2f4a4c;
     background: #2f4a4c;
     color: #fff;
-    font-weight: 600;
+    .vp-name { font-weight: 600; }
+    .vp-price { color: rgba(255, 255, 255, 0.85); }
   }
   &.oos, &:disabled {
-    opacity: .5;
+    opacity: .6;
     cursor: not-allowed;
-    text-decoration: line-through;
+    .vp-price.vp-oos { color: #b42318; }
   }
 }

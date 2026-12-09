@@ -201,6 +201,24 @@ export class CategoryDetailComponent implements OnInit {
     return paise > 0 ? paise / 100 : undefined;
   }
 
+  /** Headline price on the card (₹): the selected pack size, else the lowest-priced one. */
+  cardPrice(product: CategoryProduct): number | undefined {
+    const v = this.selectedVariant(product);
+    if (v && v.pricePaise > 0) return v.pricePaise / 100;
+    return this.fromPrice(product);
+  }
+
+  /** The selected pack's MRP (₹) when it is above the selling price, for the strikethrough — otherwise nothing. */
+  cardMrp(product: CategoryProduct): number | undefined {
+    const v = this.selectedVariant(product);
+    return v && v.mrpPaise > v.pricePaise ? v.mrpPaise / 100 : undefined;
+  }
+
+  /** A single pack's price (₹) for its pill. */
+  variantPrice(v: VariantCard): number {
+    return v.pricePaise / 100;
+  }
+
   private applySort() {
     const byOrder = (a: CategoryProduct, b: CategoryProduct) => (a.card.sortOrder ?? 0) - (b.card.sortOrder ?? 0);
     const price = (p: CategoryProduct) => p.card.minPricePaise > 0 ? p.card.minPricePaise : Number.MAX_SAFE_INTEGER;

@@ -33,7 +33,16 @@ interface VariantForm {
   maxOrderQty: number | null;
   /** Editor UI: slab/limit row expanded. */
   showRules?: boolean;
+  /** Editor UI only (not saved): % off MRP. Typing it sets the price; editing price/MRP recomputes it. */
+  discountPct?: number | null;
 }
+
+/** % off MRP, one decimal; null when there is no MRP above the price. */
+const calcDiscountPct = (price: number | null, mrp: number | null): number | null => {
+  const p = Number(price), m = Number(mrp);
+  if (!m || !(m > 0) || price === null || p >= m) return null;
+  return Math.round(((m - p) / m) * 1000) / 10;
+};
 
 /** Product editor model. List-like fields are edited as one item per line. */
 interface ProductForm {
@@ -495,10 +504,35 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
     v.slabs.splice(index, 1);
   }
 
+  /** Price or MRP typed: refresh the discount box. */
+  onPriceOrMrpChange(v: VariantForm): void {
+    v.discountPct = calcDiscountPct(v.price, v.mrp);
+  }
+
+  /** Discount % typed: selling price = MRP less that %, rounded to the nearest rupee. */
+  onDiscountChange(v: VariantForm, value: number | string | null): void {
+    const d = value === null || value === '' ? null : Number(value);
+    v.discountPct = d;
+    if (d === null || isNaN(d) || !v.mrp || d < 0 || d >= 100) return;
+    v.price = Math.round(Number(v.mrp) * (1 - d / 100));
+  }
+
   /** Percentage off the selling price for a slab row (display only). */
   slabDiscountPct(v: VariantForm, s: { unitPrice: number | null }): number | null {
     if (!v.price || !s.unitPrice) return null;
     return Math.round(((v.price - s.unitPrice) / v.price) * 100);
+  }
+
+  /** How much the selling price is below MRP, in paise (0 when there is no saving). */
+  variantDiscountPaise(v: { pricePaise?: number; mrpPaise?: number }): number {
+    const mrp = v.mrpPaise ?? 0, price = v.pricePaise ?? 0;
+    return mrp > price ? mrp - price : 0;
+  }
+
+  /** The saving off MRP as a whole percentage (0 when there is no saving). */
+  variantDiscountPct(v: { pricePaise?: number; mrpPaise?: number }): number {
+    const mrp = v.mrpPaise ?? 0, price = v.pricePaise ?? 0;
+    return mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0;
   }
 
   /** Short label for the variant's bulk-price / quantity-limit settings, e.g. "2 slabs, qty 5–50". */
@@ -778,6 +812,7 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
         slabs: (v.priceSlabs ?? []).map(s => ({ minQty: s.minQty, unitPrice: toRupees(s.unitPricePaise) })),
         minOrderQty: v.minOrderQty ?? null,
         maxOrderQty: v.maxOrderQty ?? null,
+        discountPct: calcDiscountPct(toRupees(v.pricePaise), v.mrpPaise ? toRupees(v.mrpPaise) : null),
       }))
     };
   }

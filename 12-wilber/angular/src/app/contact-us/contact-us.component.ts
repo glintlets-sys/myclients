@@ -6,6 +6,9 @@ import { HeaderComponent } from '../shared/header/header.component';
 import { FooterComponent } from '../shared/footer/footer.component';
 import { ApiService } from '@shared/core/api.service';
 import { apiErrorMessage } from '@shared/core/api.interceptor';
+import { take } from 'rxjs/operators';
+import { CatalogStoreService } from '../core/catalog-store.service';
+import { SocialLink, socialLinks } from '../core/social-links';
 
 @Component({
   selector: 'app-contact-us',
@@ -24,9 +27,25 @@ export class ContactUsComponent implements OnInit, AfterViewInit {
   };
 
   private readonly api = inject(ApiService);
+  private readonly catalog = inject(CatalogStoreService);
   submitting = false;
 
-  ngOnInit(): void {}
+  /** "Follow Us" icons from admin → Settings → Social media links (plus WhatsApp from the store number). */
+  social: SocialLink[] = [];
+
+  ngOnInit(): void {
+    this.catalog.config().pipe(take(1)).subscribe({
+      next: cfg => {
+        const links = socialLinks(cfg);
+        const wa = (cfg?.store?.whatsapp ?? '').replace(/\D/g, '');
+        if (wa.length >= 10) {
+          links.push({ key: 'whatsapp', label: 'WhatsApp', icon: 'fab fa-whatsapp', url: `https://wa.me/${wa.length === 10 ? '91' + wa : wa}` });
+        }
+        this.social = links;
+      },
+      error: () => this.social = []
+    });
+  }
 
   ngAfterViewInit(): void {
     this.initializeScrollEffects();
