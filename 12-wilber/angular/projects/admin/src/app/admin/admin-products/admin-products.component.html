@@ -657,8 +657,8 @@
                   [title]="v.active ? '' : 'Hidden from the store - confirm the price and tick Active to show it'">
                 <td><input class="form-control form-control-sm" [name]="'vName' + i" [(ngModel)]="v.name" placeholder="e.g. 20 KG"></td>
                 <td><input class="form-control form-control-sm" [name]="'vSku' + i" [(ngModel)]="v.sku"></td>
-                <td><input type="number" min="0" step="0.01" class="form-control form-control-sm" [name]="'vPrice' + i" [(ngModel)]="v.price" (ngModelChange)="onPriceOrMrpChange(v)"></td>
-                <td><input type="number" min="0" step="0.01" class="form-control form-control-sm" [name]="'vMrp' + i" [(ngModel)]="v.mrp" (ngModelChange)="onPriceOrMrpChange(v)"></td>
+                <td><input type="number" min="0" step="0.01" class="form-control form-control-sm" [name]="'vPrice' + i" [(ngModel)]="v.price" (ngModelChange)="onPriceChange(v)"></td>
+                <td><input type="number" min="0" step="0.01" class="form-control form-control-sm" [name]="'vMrp' + i" [(ngModel)]="v.mrp" (ngModelChange)="onMrpChange(v)"></td>
                 <td>
                   <div class="input-group input-group-sm discount-input">
                     <input type="number" min="0" max="99" step="0.5" inputmode="decimal" class="form-control" [name]="'vDisc' + i"

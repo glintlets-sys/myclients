@@ -11,6 +11,7 @@ import { SeoFieldsComponent, slugPreview } from '../admin-seo/seo-fields.compone
 import { apiErrorMessage } from '@shared/core/api.interceptor';
 import { ToasterService } from '@shared/ui/toaster.service';
 import { ToastType } from '@shared/ui/toaster';
+import { cell, discountPct, priceChange } from './price-sheet';
 import { STANDARD_TDS_LABELS, TdsRow, readTds, writeTds } from '@shared/core/tds';
 
 /** Variant row in the editor: money in rupees (as typed), stock as an editable number. */
@@ -504,9 +505,19 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
     v.slabs.splice(index, 1);
   }
 
-  /** Price or MRP typed: refresh the discount box. */
-  onPriceOrMrpChange(v: VariantForm): void {
+  /** Price typed: the discount box follows from price vs MRP. */
+  onPriceChange(v: VariantForm): void {
     v.discountPct = calcDiscountPct(v.price, v.mrp);
+  }
+
+  /** MRP typed: if a discount is set, hold it and recompute the price; otherwise refresh the discount. */
+  onMrpChange(v: VariantForm): void {
+    const d = v.discountPct;
+    if (d !== null && d !== undefined && !isNaN(Number(d)) && Number(d) >= 0 && Number(d) < 100 && v.mrp) {
+      v.price = Math.round(Number(v.mrp) * (1 - Number(d) / 100));
+    } else {
+      v.discountPct = calcDiscountPct(v.price, v.mrp);
+    }
   }
 
   /** Discount % typed: selling price = MRP less that %, rounded to the nearest rupee. */
@@ -885,18 +896,33 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
 
   // ---------- Excel export / bulk update ----------
 
+  /** One row per pack size, with its MRP (the export API has no MRP, the product list does). */
+  private async loadSheetRows(): Promise<any[]> {
+    const rows = (await firstValueFrom(this.api.admin.exportProducts())).rows;
+    const mrp = new Map<string, number>();
+    for (let page = 0, seen = 0; ; page++) {
+      const res = await firstValueFrom(this.api.admin.products({ page, size: 100 }));
+      for (const p of res.items) for (const v of p.variants) mrp.set(v.id, v.mrpPaise || 0);
+      seen += res.items.length;
+      if (!res.items.length || seen >= res.total) break;
+    }
+    return rows.filter(r => mrp.has(r.variantId)).map(r => ({ ...r, mrpPaise: mrp.get(r.variantId) }));
+  }
+
   exportProducts(): void {
     this.isExporting = true;
-    this.api.admin.exportProducts().subscribe({
-      next: res => {
-        const sheetRows = res.rows.map(r => ({
+    this.loadSheetRows().then(
+      rows => {
+        const sheetRows = rows.map(r => ({
           'Product ID': r.productId,
           'Variant ID': r.variantId,
           'Product': r.productName,
           'Code': r.code ?? '',
           'Variant': r.variantName ?? '',
           'SKU': r.sku ?? '',
-          'Price (₹)': toRupees(r.pricePaise),
+          'MRP (₹)': r.mrpPaise ? toRupees(r.mrpPaise) : '',
+          'Discount (%)': discountPct(r.pricePaise, r.mrpPaise) ?? '',
+          'Selling Price (₹)': toRupees(r.pricePaise),
           'Stock': r.qty ?? 0,
           'Stock Managed': r.stockManaged ? 'Yes' : 'No',
           'Active': (r.variantActive ?? r.active) ? 'Yes' : 'No',
@@ -911,16 +937,17 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
         this.isExporting = false;
         this.toaster.showToast(`Exported ${sheetRows.length} variants`, ToastType.Success, 3000);
       },
-      error: err => {
+      err => {
         this.isExporting = false;
         this.toaster.showToast(apiErrorMessage(err, 'Error exporting products'), ToastType.Error, 4000);
       }
-    });
+    );
   }
 
   /**
-   * Bulk price/stock update from an edited export file: rows are matched by Variant ID (or SKU); changed
-   * prices are saved on the product, changed stock is set per variant. New products are not created here.
+   * Bulk price/MRP/discount/stock update from an edited export file: rows are matched by Variant ID (or SKU). Changed
+   * prices are saved on the product (rules: price-sheet.ts); stock is asked about separately, because the sheet's
+   * stock may be older than the orders placed since it was exported. New products are not created here.
    */
   importProducts(): void {
     const input = document.createElement('input');
@@ -947,11 +974,11 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
   private async runBulkUpdate(rows: Record<string, any>[], fileName: string): Promise<void> {
     this.isImporting = true;
     try {
-      const current = (await firstValueFrom(this.api.admin.exportProducts())).rows;
+      const current = await this.loadSheetRows();
       const byVariant = new Map(current.map(r => [r.variantId, r]));
       const bySku = new Map(current.filter(r => r.sku).map(r => [String(r.sku).toLowerCase(), r]));
       // productId → variantId → changed fields
-      const variantChanges = new Map<string, Map<string, { pricePaise?: number; active?: boolean }>>();
+      const variantChanges = new Map<string, Map<string, { pricePaise?: number; mrpPaise?: number; active?: boolean }>>();
       const change = (productId: string, variantId: string) => {
         if (!variantChanges.has(productId)) variantChanges.set(productId, new Map());
         const byId = variantChanges.get(productId)!;
@@ -962,17 +989,18 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
       let activeCount = 0;
       const stockChanges: { productId: string; variantId: string; qty: number; expectedQty: number }[] = [];
       let unmatched = 0;
+      const skipped: string[] = [];
       for (const row of rows) {
+        if (!String(row['Variant ID'] ?? '').trim() && !String(row['SKU'] ?? '').trim()) continue; // blank / total rows
         const match = byVariant.get(String(row['Variant ID'] ?? '').trim())
           ?? bySku.get(String(row['SKU'] ?? '').trim().toLowerCase());
         if (!match) { unmatched++; continue; }
-        const price = row['Price (₹)'];
-        if (price !== '' && price !== undefined && !isNaN(Number(price))) {
-          const paise = toPaise(Number(price));
-          if (paise > 0 && paise !== match.pricePaise) {
-            change(match.productId, match.variantId).pricePaise = paise;
-            priceCount++;
-          }
+        const { error, ...prices } = priceChange(row, match);
+        if (error) {
+          skipped.push(`${match.productName} ${match.variantName ?? ''}: ${error}`);
+        } else if (Object.keys(prices).length) {
+          Object.assign(change(match.productId, match.variantId), prices);
+          priceCount++;
         }
         const activeCell = String(row['Active'] ?? '').trim().toLowerCase();
         if (activeCell && match.variantActive !== undefined) {
@@ -982,20 +1010,30 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
             activeCount++;
           }
         }
-        const stock = row['Stock'];
+        const stock = cell(row, 'Stock');
         if (stock !== '' && stock !== undefined && !isNaN(Number(stock))) {
           const qty = Math.max(0, Math.floor(Number(stock)));
           if (qty !== match.qty) stockChanges.push({ productId: match.productId, variantId: match.variantId, qty, expectedQty: match.qty ?? 0 });
         }
       }
+      const skippedText = skipped.length
+        ? `\nPrices NOT changed for ${skipped.length} row(s):\n${skipped.slice(0, 8).map(x => '  ' + x).join('\n')}${skipped.length > 8 ? '\n  …' : ''}\n` : '';
       if (!priceCount && !activeCount && !stockChanges.length) {
         this.isImporting = false;
+        if (skippedText) { alert(`${fileName}: nothing to update.\n${skippedText}`); return; }
         this.toaster.showToast(`No changes found in ${fileName}${unmatched ? ` (${unmatched} rows not matched)` : ''}`, ToastType.Info, 4000);
         return;
       }
-      if (!confirm(`${fileName}:\n- ${priceCount} price change(s)\n- ${activeCount} pack size(s) switched on/off\n` +
-        `  (${variantChanges.size} product(s) affected)\n- ${stockChanges.length} stock change(s)\n` +
-        `${unmatched ? `- ${unmatched} row(s) not matched (skipped)\n` : ''}\nApply these changes?`)) {
+      const applyPrices = (priceCount + activeCount > 0) && confirm(`${fileName}:\n- ${priceCount} pack size(s) with a new price, MRP or discount\n` +
+        `- ${activeCount} pack size(s) switched on/off\n  (${variantChanges.size} product(s) affected)\n` +
+        `${unmatched ? `- ${unmatched} row(s) not matched (skipped)\n` : ''}${skippedText}\nApply these changes?`);
+      if (priceCount + activeCount > 0 && !applyPrices) {
+        this.isImporting = false;
+        return;
+      }
+      const applyStock = stockChanges.length > 0 && confirm(`${fileName} also has a different stock for ${stockChanges.length} pack size(s).\n\n` +
+        `The sheet may be older than your latest orders.\n${applyPrices ? '' : skippedText}\nOK = replace the stock with the sheet's numbers\nCancel = leave the stock as it is`);
+      if (!applyPrices && !applyStock) {
         this.isImporting = false;
         return;
       }
@@ -1012,14 +1050,14 @@ export class AdminProductsComponent implements OnInit, OnDestroy {
           failed++;
         }
       }
-      for (const s of stockChanges) {
+      for (const s of applyStock ? stockChanges : []) {
         try {
           await firstValueFrom(this.api.admin.setStock(s.variantId, { qty: s.qty, productId: s.productId, expectedQty: s.expectedQty }));
         } catch {
           failed++;
         }
       }
-      this.toaster.showToast(failed ? `Update finished with ${failed} error(s)` : 'Prices and stock updated',
+      this.toaster.showToast(failed ? `Update finished with ${failed} error(s)` : applyPrices && applyStock ? 'Prices and stock updated' : applyPrices ? 'Prices updated' : 'Stock updated',
         failed ? ToastType.Warn : ToastType.Success, 5000);
       this.loadBackendProducts();
       this.loadHiddenVariants();
