@@ -7,6 +7,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Defaults for pages that are not pre-rendered; SeoService and the publish-time pages (seo/<tenant>/…) set the real ones. -->
   <meta name="description" content="Wilber Impex: premium tile adhesives, grouts, stone care and industrial solutions.">
+  <!-- share-defaults: link previews (WhatsApp, Facebook) for pages that are not pre-rendered (contact, about us).
+       deploy-store.sh removes this block from the pre-rendered pages' shell: those have their own tags. -->
+  <meta property="og:site_name" content="Wilber Impex">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Wilber Impex | Premium Tile &amp; Stone Solutions">
+  <meta property="og:description" content="Wilber Impex: premium tile adhesives, grouts, stone care and industrial solutions.">
+  <meta property="og:image" content="https://www.wilber.co.in/assets/images/wilber-share.jpg">
+  <meta property="og:image:alt" content="Wilber Impex">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /share-defaults -->
   <link rel="icon" type="image/x-icon" href="assets/images/faviconlogo.png">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <!-- Bootstrap + Font Awesome are bundled into the app's same-origin stylesheet (src/styles.scss),

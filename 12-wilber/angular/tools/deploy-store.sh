@@ -60,7 +60,9 @@ OUT="dist/wilber-angular-app/browser"
 
 # 4. Shell for the publisher (read by the publish Lambda; it is the public index.html, so it being reachable on the CDN
 #    domain is harmless — the storefront's CloudFront Function never maps a URL to it).
-"${AWS[@]}" s3 cp "$OUT/index.html" "s3://$CDN_BUCKET/seo/$TENANT/_shell.html" --cache-control "no-cache" --content-type "text/html; charset=utf-8"
+# without the share-defaults block: pre-rendered pages carry their own og: tags
+sed '/<!-- share-defaults/,/<!-- \/share-defaults -->/d' "$OUT/index.html" > "$OUT/../_shell.html"
+"${AWS[@]}" s3 cp "$OUT/../_shell.html" "s3://$CDN_BUCKET/seo/$TENANT/_shell.html" --cache-control "no-cache" --content-type "text/html; charset=utf-8"
 
 # 5. Republish so every pre-rendered page uses the new shell.
 KEY="$("${AWS[@]}" ssm get-parameter --with-decryption --name "/glint-commerce/${STAGE}/platform/platformKey" --query Parameter.Value --output text)"
